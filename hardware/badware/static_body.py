@@ -44,12 +44,13 @@ TORSO_SOCKETS = {
 SOCKET_SURFACE = {"neck": 13.0, "hip_r": -30.0, "hip_l": -30.0, "shoulder_r": 20.0, "shoulder_l": -21.0}
 # The torso, as it lies to print (on its back), is solid from z = 0 to 16 around
 # the sockets; each socket is a ring sticking out between its top and bottom
-# skins, open below. So a socket is filled with a block from the bed up to the
+# skins, open below. So a socket is filled with a solid block from the body's bottom (1 mm up: the
+# chest side has a 1 mm recess for the chest plate, left as it is) up to the
 # top face: nothing hangs in the air (a filled-in ball did, and printed as
 # spaghetti).
 FILL_HALF = 7.5          # half the block's width across the face
 FILL_IN = 8.0            # how far it reaches into the torso past the socket's centre
-FILL_Z = (0.0, 16.0)
+FILL_Z = (1.0, 16.0)       # from where the body starts (the chest has a 1 mm recess for its plate)
 # Part index (by size in the file) -> (ball centre, direction from the ball into its part)
 LIMBS = {
     "arm_a": (2, (42.71, 3.17, 8.82), (1, 0, 0)),
