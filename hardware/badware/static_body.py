@@ -148,6 +148,10 @@ def main(outdir):
     out = {"badware_torso": static_torso(parts[1])}
     for name, (idx, ball, into) in LIMBS.items():
         out["badware_" + name] = static_limb(parts[idx], ball, into)
+    # The original's other arm (arm_a) is tilted a couple of degrees in the file,
+    # so it didn't lie flat and printed slightly deformed: it's made the mirror
+    # image of arm_b (which lies flat) instead.
+    out["badware_arm_a"] = out["badware_arm_b"].mirror((1, 0, 0))
     out["badware_chest_plate"] = from_trimesh(parts[6])
 
     # The feet, from the legs (foot soles at the leg's z = 0), relative to
