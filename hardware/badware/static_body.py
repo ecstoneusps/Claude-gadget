@@ -40,17 +40,20 @@ TORSO_SOCKETS = {
     "shoulder_r": ((16.5, -1.0, 8.0), (1, 0, 0)),
     "shoulder_l": ((-17.5, -1.0, 8.0), (-1, 0, 0)),
 }
-# Where each socket's outside surface is, along its axis (the torso's faces).
-SOCKET_SURFACE = {"neck": 13.0, "hip_r": -30.0, "hip_l": -30.0, "shoulder_r": 20.0, "shoulder_l": -21.0}
-# The torso, as it lies to print (on its back), is solid from z = 0 to 16 around
-# the sockets; each socket is a ring sticking out between its top and bottom
-# skins, open below. So a socket is filled with a solid block from the body's bottom (1 mm up: the
-# chest side has a 1 mm recess for the chest plate, left as it is) up to the
-# top face: nothing hangs in the air (a filled-in ball did, and printed as
-# spaghetti).
-FILL_HALF = 7.5          # half the block's width across the face
-FILL_IN = 8.0            # how far it reaches into the torso past the socket's centre
-FILL_Z = (1.0, 16.0)       # from where the body starts (the chest has a 1 mm recess for its plate)
+# The torso as it lies to print (on its back, chest down): the chest side
+# (z 0..1: a rim around a 1 mm recess for the chest plate) and the springs on
+# its back (above z = 16) are kept as they are; the body between them is
+# rebuilt solid (the original's windows and socket rings are gone), with a
+# plain block sticking out at each joint, as far as the sockets did.
+BODY = (-18.23, 17.77, -26.01, 9.99, 1.0, 16.0)    # x0, x1, y0, y1, z0, z1 (measured)
+BOSS_HALF = 6.5                                     # half the width of each joint's block
+BOSSES = {                                          # joint -> (x0, x1, y0, y1), reaching 1 mm into the body
+    "neck": (1.0 - BOSS_HALF, 1.0 + BOSS_HALF, 8.99, 12.97),
+    "shoulder_r": (16.77, 20.0, -1.0 - BOSS_HALF, -1.0 + BOSS_HALF),
+    "shoulder_l": (-21.0, -17.23, -1.0 - BOSS_HALF, -1.0 + BOSS_HALF),
+    "hip_r": (10.0 - BOSS_HALF, 10.0 + BOSS_HALF, -30.0, -25.01),
+    "hip_l": (-10.0 - BOSS_HALF, -10.0 + BOSS_HALF, -30.0, -25.01),
+}
 # Part index (by size in the file) -> (ball centre, direction from the ball into its part)
 LIMBS = {
     "arm_a": (2, (42.71, 3.17, 8.82), (1, 0, 0)),
@@ -66,7 +69,7 @@ def from_trimesh(tm):
 
 def to_trimesh(m):
     mesh = m.to_mesh()
-    return trimesh.Trimesh(vertices=mesh.vert_properties[:, :3], faces=mesh.tri_verts)
+    return trimesh.Trimesh(vertices=mesh.vert_properties[:, :3], faces=mesh.tri_verts, process=True, validate=True)
 
 
 def diamond_prism(centre, direction, t0, t1, side):
@@ -89,17 +92,18 @@ def diamond_prism(centre, direction, t0, t1, side):
     return m.translate(tuple(pos))
 
 
+def box(x0, x1, y0, y1, z0, z1):
+    return Manifold.cube((x1 - x0, y1 - y0, z1 - z0)).translate((x0, y0, z0))
+
+
 def static_torso(torso):
     m = from_trimesh(torso)
+    x0, x1, y0, y1, z0, z1 = BODY
+    m = m - box(-60, 60, -60, 60, z0, z1)              # the old body, windows, socket rings and all
+    m = m + box(x0, x1, y0, y1, z0 - 0.02, z1 + 0.02)  # solid (overlapping what's kept a hair: no seams)
+    for bx0, bx1, by0, by1 in BOSSES.values():
+        m = m + box(bx0, bx1, by0, by1, z0, z1)        # a plain block at each joint
     for name, (c, out) in TORSO_SOCKETS.items():
-        axis = int(np.argmax(np.abs(out)))
-        lo, hi = sorted((c[axis] - out[axis] * FILL_IN, SOCKET_SURFACE[name]))
-        r0, r1 = [list(c), list(c)]
-        across = 0 if axis == 1 else 1
-        r0[axis], r1[axis] = lo, hi
-        r0[across], r1[across] = c[across] - FILL_HALF, c[across] + FILL_HALF
-        r0[2], r1[2] = FILL_Z
-        m = m + Manifold.cube(tuple(np.subtract(r1, r0))).translate(tuple(r0))     # fill the socket, from the bed up
         m = m - diamond_prism(np.array(c), out, -(PEG_TIP + 0.3), 30, PEG + 2 * PEG_CLEAR)  # the peg's hole
     return m
 
