@@ -20,7 +20,8 @@ Rebuild the STLs: `pip install manifold3d trimesh numpy`, then
 
 | File | Size (mm) | Print |
 |---|---|---|
-| `stl/badware_head.stl` + `badware_head_green.stl` + `badware_head_red.stl` | 80 x 73 x 47 | **Face down** (the front on the bed). Load the three as **one object with three parts** and give the green and red parts their own filament (the block on his side). No supports: the screen's sloped frame and the block sit on the bed, the CoreS3 pocket opens upward. The side windows' far edges are 44 mm bridges |
+| `stl/badware_head.stl` | 80 x 73 x 47 | **Face down** (the front on the bed). No supports: the screen's sloped frame sits on the bed, the CoreS3 pocket opens upward. The side windows' far edges are 44 mm bridges. The notch in the front corner of the speaker side takes the red/green block |
+| `stl/badware_head_block.stl` | 21 x 10 x 30 | **Standing up** (the tab is on the back). One solid block for both squares: start in **red**, change filament at **15 mm** (half way up) to **green**. Glue the tab into the head's notch, red at the bottom: the block sits centred top to bottom on that side, covering only the front 4 mm of the speaker window, clear of the CoreS3's speaker holes |
 | `stl/badware_back_cap.stl` | 80 x 73 x 20 | Back face down, posts up. No supports |
 | `stl/badware_neck.stl` | 16 x 14 x 25 | Peg down, ball up (like the original's head). Print it in the **same material as the body** (PETG) so the ball holds in its socket |
 | `stl/badware_torso.stl`, `badware_arm_a/b.stl`, `badware_leg_a/b.stl`, `badware_chest_plate.stl` | already 135 % | The original's body with **fixed joints** (`static_body.py`): every ball is a diamond peg and every socket a matching diamond hole, so each part goes in at one of four quarter-turns and is **glued** in a fixed pose. Print them as the original's parts lie in the file (no scaling). The diamonds print without supports lying or standing |

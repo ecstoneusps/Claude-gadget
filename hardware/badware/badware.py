@@ -126,16 +126,25 @@ rim = ((outer(1.2) ^ slab(SPLIT_Y, SPLIT_Y + LIP - 1.0)) + (outer(1.7) ^ slab(SP
 rim = rim ^ below(RIM_TOP)
 groove = ((outer(1.2 - RIM_CLEAR) ^ slab(SPLIT_Y - 1, SPLIT_Y + LIP + RIM_CLEAR)) - pocket(RIM_CLEAR)) ^ below(RIM_TOP + RIM_CLEAR)
 
-# The red and green block on his side (the viewer's right, his left), near the
-# top and flush with the front: it prints on the bed, and it only overlaps the
-# top 4 mm of the side window, so the speaker can still be heard.
-BLOCK_OUT, BLOCK_D, BLOCK_Z0 = 9.0, 14.0, HEAD_Z1 - 16.0
-BLOCK_MID = BLOCK_Z0 + 8.0
-block_green = box(HEAD_X - 0.5, HEAD_X + BLOCK_OUT, Y0, Y0 + BLOCK_D, BLOCK_MID, HEAD_Z1)
-block_red = box(HEAD_X - 0.5, HEAD_X + BLOCK_OUT, Y0, Y0 + BLOCK_D, BLOCK_Z0, BLOCK_MID)
+# The red and green block on his side (the viewer's right, his left), as in
+# his picture: two 15 mm squares, green over red, centred top to bottom and
+# flush with the front. It reaches only 4 mm past the side window's front
+# edge (the CoreS3's speaker holes start further back). A separate part: it
+# prints standing up (change filament halfway up), and a tab down its whole
+# back glues into a notch in the head's solid front corner.
+SQUARE = 15.0                    # each square (and how far the block sticks out)
+BLOCK_Y1 = 1.0 + 4.0             # its back: 4 mm past the side window's front edge (y = 1)
+BLOCK_Z0 = HEAD_Z1 / 2 - SQUARE  # centred top to bottom
+BLOCK_Z1 = HEAD_Z1 / 2 + SQUARE
+TAB_X, TAB_Y = 6.0, (Y0 + 1.0, 0.0)   # the tab: 6 mm into the wall, in front of the window
+TAB_CLEAR = 0.2
+block = (box(HEAD_X - 0.01, HEAD_X + SQUARE, Y0, BLOCK_Y1, BLOCK_Z0, BLOCK_Z1)
+         + box(HEAD_X - TAB_X, HEAD_X, TAB_Y[0], TAB_Y[1], BLOCK_Z0, BLOCK_Z1))
+notch = box(HEAD_X - TAB_X - TAB_CLEAR, HEAD_X + 1, TAB_Y[0] - TAB_CLEAR, TAB_Y[1] + TAB_CLEAR,
+            BLOCK_Z0 - TAB_CLEAR, BLOCK_Z1 + TAB_CLEAR)
 
 head = ((outer() - behind_split) + rim) - cavity - screen_window - side_windows - neck_socket
-head = head - block_green - block_red   # (the block parts fill their own space)
+head = head - notch
 
 # --- Back cap: screws into the DIN base's brass nuts clamp the CoreS3 forward,
 # two more tie it to the head (all as in the puppy).
@@ -202,25 +211,22 @@ def main(outdir):
     plug = neck_plug()
     parts = {
         "badware_head": face_down(head),
-        "badware_head_green": face_down(block_green),
-        "badware_head_red": face_down(block_red),
+        "badware_head_block": block,           # standing up: red bottom half, green top half
         "badware_back_cap": back_down(back_cap),
         "badware_neck": plug,
     }
     # The head and its block parts share one placement (load them together as one object).
-    zmin = min(to_trimesh(parts[k]).bounds[0, 2] for k in ("badware_head", "badware_head_green", "badware_head_red"))
     for name, m in parts.items():
         tm = to_trimesh(m)
-        dz = -zmin if name.startswith("badware_head") else -tm.bounds[0, 2]
-        tm.apply_translation((0, 0, dz))
-        if name in ("badware_back_cap", "badware_neck"):
+        tm.apply_translation((0, 0, -tm.bounds[0, 2]))
+        if name in ("badware_back_cap", "badware_neck", "badware_head_block"):
             c = tm.bounds.mean(0)
             tm.apply_translation((-c[0], -c[1], 0))
         tm.export(os.path.join(outdir, name + ".stl"))
         ext = tm.extents
         print(f"{name}: {ext[0]:.1f} x {ext[1]:.1f} x {ext[2]:.1f} mm, watertight {tm.is_watertight}", file=sys.stderr)
     # Assembled, for a look.
-    asm = [to_trimesh(head), to_trimesh(block_green), to_trimesh(block_red), to_trimesh(back_cap),
+    asm = [to_trimesh(head), to_trimesh(block), to_trimesh(back_cap),
            to_trimesh(plug.rotate((180, 0, 0)).translate((0, NECK_Y, PEG_H)))]
     return asm
 
