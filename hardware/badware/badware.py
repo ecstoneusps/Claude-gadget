@@ -127,21 +127,29 @@ rim = rim ^ below(RIM_TOP)
 groove = ((outer(1.2 - RIM_CLEAR) ^ slab(SPLIT_Y - 1, SPLIT_Y + LIP + RIM_CLEAR)) - pocket(RIM_CLEAR)) ^ below(RIM_TOP + RIM_CLEAR)
 
 # The red and green block on his side (the viewer's right, his left), as in
-# his picture: two 15 mm squares, green over red, centred top to bottom and
-# flush with the front. It reaches only 4 mm past the side window's front
-# edge (the CoreS3's speaker holes start further back). A separate part: it
-# prints standing up (change filament halfway up), and a tab down its whole
-# back glues into a notch in the head's solid front corner.
-SQUARE = 15.0                    # each square (and how far the block sticks out)
-BLOCK_Y1 = 1.0 + 4.0             # its back: 4 mm past the side window's front edge (y = 1)
+# his picture: green over red, centred top to bottom, on the front of the
+# frame, its inner edge just over the display and its outer edge past the side
+# of the head, wrapping back along the side to 4 mm past the side window's
+# front edge (the CoreS3's speaker holes start further back). It stands 4 mm
+# off the front, so it never touches the screen. A separate part: it prints
+# standing up (change filament halfway up), and a tab down its whole back
+# glues into a notch in the solid frame beside the screen.
+SQUARE = 15.0                    # each colour's height
+BLOCK_X0 = 19.0                  # about 1.5 mm over the display itself (its lit area ends near x = 20.4)
+BLOCK_X1 = HEAD_X + 3.0          # 3 mm past the side of the head
+BLOCK_T = 4.0                    # in front of the frame
+BLOCK_Y1 = 1.0 + 4.0             # the side part's back: 4 mm past the side window's front edge (y = 1)
 BLOCK_Z0 = HEAD_Z1 / 2 - SQUARE  # centred top to bottom
 BLOCK_Z1 = HEAD_Z1 / 2 + SQUARE
-TAB_X, TAB_Y = 6.0, (Y0 + 1.0, 0.0)   # the tab: 6 mm into the wall, in front of the window
+TAB_X, TAB_DEPTH = (31.0, 38.0), 3.0   # the tab, in the frame between the screen's bevel (x 29) and the side
 TAB_CLEAR = 0.2
-block = (box(HEAD_X - 0.01, HEAD_X + SQUARE, Y0, BLOCK_Y1, BLOCK_Z0, BLOCK_Z1)
-         + box(HEAD_X - TAB_X, HEAD_X, TAB_Y[0], TAB_Y[1], BLOCK_Z0, BLOCK_Z1))
-notch = box(HEAD_X - TAB_X - TAB_CLEAR, HEAD_X + 1, TAB_Y[0] - TAB_CLEAR, TAB_Y[1] + TAB_CLEAR,
-            BLOCK_Z0 - TAB_CLEAR, BLOCK_Z1 + TAB_CLEAR)
+block = (box(BLOCK_X0, BLOCK_X1, Y0 - BLOCK_T, Y0, BLOCK_Z0, BLOCK_Z1)            # on the front
+         + box(HEAD_X - 0.01, BLOCK_X1, Y0 - 0.01, BLOCK_Y1, BLOCK_Z0, BLOCK_Z1)   # down the side
+         + box(HEAD_X - 1.5, HEAD_X, Y0 - 0.01, Y0 + 1.5, BLOCK_Z0, BLOCK_Z1)      # filling the head's rounded corner
+         + box(TAB_X[0], TAB_X[1], Y0 - 0.01, Y0 + TAB_DEPTH, BLOCK_Z0, BLOCK_Z1))  # the tab
+notch = (box(TAB_X[0] - TAB_CLEAR, TAB_X[1] + TAB_CLEAR, Y0 - 1, Y0 + TAB_DEPTH + TAB_CLEAR,
+             BLOCK_Z0 - TAB_CLEAR, BLOCK_Z1 + TAB_CLEAR)
+         + box(HEAD_X - 1.5 - TAB_CLEAR, HEAD_X + 1, Y0 - 1, Y0 + 1.5 + TAB_CLEAR, BLOCK_Z0 - TAB_CLEAR, BLOCK_Z1 + TAB_CLEAR))
 
 head = ((outer() - behind_split) + rim) - cavity - screen_window - side_windows - neck_socket
 head = head - notch
